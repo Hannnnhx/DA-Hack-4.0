@@ -1,0 +1,399 @@
+import React, { useState } from 'react';
+import { MapPin, Wifi, Zap, Users, Clock, Send, Check, X, Bell } from 'lucide-react';
+
+// Mock data
+const mockLocations = [
+  {
+    id: 1,
+    name: 'Starbucks (Academic Building)',
+    distance: '200m',
+    rating: 4.5,
+    hasWifi: true,
+    hasOutlets: true,
+    quietLevel: 3,
+    currentPeople: 12,
+    image: '🏪',
+    address: '1st Floor, Academic Building'
+  },
+  {
+    id: 2,
+    name: 'Library Study Area',
+    distance: '350m',
+    rating: 4.8,
+    hasWifi: true,
+    hasOutlets: true,
+    quietLevel: 5,
+    currentPeople: 45,
+    image: '📚',
+    address: '3rd Floor, Main Library'
+  },
+  {
+    id: 3,
+    name: 'Costa Coffee',
+    distance: '500m',
+    rating: 4.3,
+    hasWifi: true,
+    hasOutlets: false,
+    quietLevel: 2,
+    currentPeople: 8,
+    image: '☕',
+    address: 'South Gate'
+  }
+];
+
+const mockFriends = [
+  { id: 1, name: 'Alex Chen', avatar: '👨' },
+  { id: 2, name: 'Emma Li', avatar: '👩' },
+  { id: 3, name: 'Michael Wang', avatar: '👦' }
+];
+
+function App() {
+  const [view, setView] = useState('map'); // map, invite, invitations
+  const [selectedLocation, setSelectedLocation] = useState(null);
+  const [invitations, setInvitations] = useState([]);
+  const [showInviteModal, setShowInviteModal] = useState(false);
+  
+  // Invitation form state
+  const [inviteForm, setInviteForm] = useState({
+    date: '',
+    time: '',
+    message: '',
+    selectedFriends: []
+  });
+
+  const handleCreateInvite = (location) => {
+    setSelectedLocation(location);
+    setShowInviteModal(true);
+    setInviteForm({
+      date: new Date().toISOString().split('T')[0],
+      time: '14:00',
+      message: '',
+      selectedFriends: []
+    });
+  };
+
+  const toggleFriend = (friendId) => {
+    setInviteForm(prev => ({
+      ...prev,
+      selectedFriends: prev.selectedFriends.includes(friendId)
+        ? prev.selectedFriends.filter(id => id !== friendId)
+        : [...prev.selectedFriends, friendId]
+    }));
+  };
+
+  const sendInvitation = () => {
+    const newInvite = {
+      id: Date.now(),
+      location: selectedLocation,
+      ...inviteForm,
+      status: 'pending',
+      createdAt: new Date()
+    };
+    setInvitations([...invitations, newInvite]);
+    setShowInviteModal(false);
+    setView('invitations');
+  };
+
+  const respondToInvite = (inviteId, response) => {
+    setInvitations(invitations.map(inv => 
+      inv.id === inviteId ? { ...inv, status: response } : inv
+    ));
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50">
+      {/* Top Navigation */}
+      <nav className="bg-amber-900 shadow-lg">
+        <div className="max-w-6xl mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <h1 className="text-3xl font-bold text-amber-50 tracking-wide">
+              📍 WorkHere
+            </h1>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setView('map')}
+                className={`px-5 py-2 rounded-lg font-medium transition ${
+                  view === 'map' 
+                    ? 'bg-amber-100 text-amber-900' 
+                    : 'bg-amber-800 text-amber-100 hover:bg-amber-700'
+                }`}
+              >
+                Map
+              </button>
+              <button
+                onClick={() => setView('invitations')}
+                className={`px-5 py-2 rounded-lg font-medium transition relative ${
+                  view === 'invitations' 
+                    ? 'bg-amber-100 text-amber-900' 
+                    : 'bg-amber-800 text-amber-100 hover:bg-amber-700'
+                }`}
+              >
+                Invitations {invitations.length > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-red-600 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">
+                    {invitations.length}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        {/* Map View */}
+        {view === 'map' && (
+          <div>
+            <div className="bg-white rounded-xl shadow-lg p-6 mb-6 border-2 border-amber-100">
+              <h2 className="text-2xl font-bold mb-4 text-gray-900">🗺️ Study Spaces Near Campus</h2>
+              <div className="bg-amber-50 rounded-lg p-8 text-center text-gray-500 mb-4 border-2 border-dashed border-amber-200">
+                <MapPin className="w-16 h-16 mx-auto mb-2 text-amber-600" />
+                <p className="font-medium">Map Area (Google Maps API Integration)</p>
+              </div>
+              
+              {/* Filters */}
+              <div className="flex gap-3 mb-6 flex-wrap">
+                <button className="px-4 py-2 bg-amber-200 text-amber-900 rounded-full text-sm font-medium hover:bg-amber-300 transition">
+                  <Wifi className="w-4 h-4 inline mr-1" />WiFi Available
+                </button>
+                <button className="px-4 py-2 bg-stone-200 text-stone-800 rounded-full text-sm font-medium hover:bg-stone-300 transition">
+                  <Zap className="w-4 h-4 inline mr-1" />Power Outlets
+                </button>
+                <button className="px-4 py-2 bg-stone-200 text-stone-800 rounded-full text-sm font-medium hover:bg-stone-300 transition">
+                  🤫 Quiet
+                </button>
+              </div>
+            </div>
+
+            {/* Location List */}
+            <div className="grid gap-5">
+              {mockLocations.map(location => (
+                <div key={location.id} className="bg-white rounded-xl shadow-md p-6 hover:shadow-xl transition border-2 border-amber-100">
+                  <div className="flex items-start justify-between">
+                    <div className="flex gap-4 flex-1">
+                      <div className="text-5xl">{location.image}</div>
+                      <div className="flex-1">
+                        <h3 className="text-xl font-bold text-gray-900">{location.name}</h3>
+                        <p className="text-sm text-gray-600 mb-3">{location.address} · {location.distance}</p>
+                        
+                        <div className="flex gap-4 text-sm mb-3 flex-wrap">
+                          <span className="flex items-center gap-1 font-medium">
+                            ⭐ {location.rating}
+                          </span>
+                          {location.hasWifi && <span className="text-green-700 font-medium">✓ WiFi</span>}
+                          {location.hasOutlets && <span className="text-green-700 font-medium">✓ Outlets</span>}
+                          <span className="font-medium">🤫 {location.quietLevel}/5</span>
+                        </div>
+                        
+                        <div className="flex items-center gap-2 text-sm text-gray-700">
+                          <Users className="w-4 h-4" />
+                          <span className="font-medium">{location.currentPeople} people studying now</span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <button
+                      onClick={() => handleCreateInvite(location)}
+                      className="bg-amber-800 text-amber-50 px-6 py-2 rounded-lg hover:bg-amber-900 transition flex items-center gap-2 font-medium shadow-md"
+                    >
+                      <Send className="w-4 h-4" />
+                      Create Session
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Invitations View */}
+        {view === 'invitations' && (
+          <div className="bg-white rounded-xl shadow-lg p-6 border-2 border-amber-100">
+            <h2 className="text-3xl font-bold mb-6 text-gray-900">📨 Study Invitations</h2>
+            
+            {invitations.length === 0 ? (
+              <div className="text-center py-16 text-gray-400">
+                <Bell className="w-20 h-20 mx-auto mb-4 opacity-40" />
+                <p className="text-lg mb-2">No invitations yet</p>
+                <button
+                  onClick={() => setView('map')}
+                  className="mt-4 text-amber-800 hover:text-amber-900 font-medium hover:underline"
+                >
+                  Create your first study session →
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-5">
+                {invitations.map(invite => (
+                  <div key={invite.id} className="border-2 border-amber-200 rounded-xl p-6 bg-gradient-to-br from-amber-50 to-orange-50 shadow-md">
+                    <div className="flex items-start justify-between mb-4">
+                      <div>
+                        <h3 className="text-2xl font-bold text-gray-900 mb-1">
+                          {invite.location.name}
+                        </h3>
+                        <p className="text-gray-700 font-medium">{invite.location.address}</p>
+                      </div>
+                      <div className="text-5xl">{invite.location.image}</div>
+                    </div>
+                    
+                    <div className="bg-white rounded-lg p-4 mb-4 border border-amber-200">
+                      <div className="flex items-center gap-3 mb-2">
+                        <Clock className="w-5 h-5 text-amber-800" />
+                        <span className="font-bold text-gray-900">{invite.date} at {invite.time}</span>
+                      </div>
+                      {invite.message && (
+                        <div className="text-gray-700 mt-3 italic pl-8">
+                          "{invite.message}"
+                        </div>
+                      )}
+                    </div>
+                    
+                    <div className="flex items-center gap-2 mb-4">
+                      <Users className="w-5 h-5 text-gray-600" />
+                      <span className="text-sm text-gray-700 font-medium">
+                        {invite.selectedFriends.length} {invite.selectedFriends.length === 1 ? 'friend' : 'friends'} invited
+                      </span>
+                    </div>
+                    
+                    {invite.status === 'pending' && (
+                      <div className="flex gap-3">
+                        <button
+                          onClick={() => respondToInvite(invite.id, 'accepted')}
+                          className="flex-1 bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition flex items-center justify-center gap-2 font-bold shadow-md"
+                        >
+                          <Check className="w-5 h-5" />
+                          Accept
+                        </button>
+                        <button
+                          onClick={() => respondToInvite(invite.id, 'rejected')}
+                          className="flex-1 bg-stone-300 text-stone-800 py-3 rounded-lg hover:bg-stone-400 transition flex items-center justify-center gap-2 font-bold"
+                        >
+                          <X className="w-5 h-5" />
+                          Decline
+                        </button>
+                      </div>
+                    )}
+                    
+                    {invite.status === 'accepted' && (
+                      <div className="bg-green-100 text-green-900 py-3 rounded-lg text-center font-bold border-2 border-green-300">
+                        ✓ Confirmed
+                      </div>
+                    )}
+                    
+                    {invite.status === 'rejected' && (
+                      <div className="bg-stone-200 text-stone-700 py-3 rounded-lg text-center font-medium">
+                        Declined
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Create Invitation Modal */}
+      {showInviteModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border-2 border-amber-200">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-3xl font-bold text-gray-900">Create Study Session</h2>
+                <button
+                  onClick={() => setShowInviteModal(false)}
+                  className="text-gray-400 hover:text-gray-700 transition"
+                >
+                  <X className="w-7 h-7" />
+                </button>
+              </div>
+
+              {/* Location Info */}
+              <div className="bg-gradient-to-br from-amber-100 to-orange-100 rounded-xl p-5 mb-6 border-2 border-amber-200">
+                <div className="flex items-center gap-4">
+                  <span className="text-5xl">{selectedLocation?.image}</span>
+                  <div>
+                    <h3 className="font-bold text-xl text-gray-900">{selectedLocation?.name}</h3>
+                    <p className="text-gray-700 font-medium">{selectedLocation?.address}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Time Selection */}
+              <div className="mb-6">
+                <label className="block text-sm font-bold text-gray-900 mb-2">
+                  Select Time
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <input
+                    type="date"
+                    value={inviteForm.date}
+                    onChange={(e) => setInviteForm({...inviteForm, date: e.target.value})}
+                    className="border-2 border-stone-300 rounded-lg px-4 py-2 font-medium focus:border-amber-500 focus:outline-none"
+                  />
+                  <input
+                    type="time"
+                    value={inviteForm.time}
+                    onChange={(e) => setInviteForm({...inviteForm, time: e.target.value})}
+                    className="border-2 border-stone-300 rounded-lg px-4 py-2 font-medium focus:border-amber-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Message */}
+              <div className="mb-6">
+                <label className="block text-sm font-bold text-gray-900 mb-2">
+                  Add a Message (optional)
+                </label>
+                <textarea
+                  value={inviteForm.message}
+                  onChange={(e) => setInviteForm({...inviteForm, message: e.target.value})}
+                  placeholder="e.g., Let's study calculus together!"
+                  className="w-full border-2 border-stone-300 rounded-lg px-4 py-3 resize-none focus:border-amber-500 focus:outline-none font-medium"
+                  rows="3"
+                />
+              </div>
+
+              {/* Select Friends */}
+              <div className="mb-6">
+                <label className="block text-sm font-bold text-gray-900 mb-3">
+                  Invite Friends
+                </label>
+                <div className="grid gap-3">
+                  {mockFriends.map(friend => (
+                    <button
+                      key={friend.id}
+                      onClick={() => toggleFriend(friend.id)}
+                      className={`flex items-center gap-3 p-4 rounded-lg border-2 transition ${
+                        inviteForm.selectedFriends.includes(friend.id)
+                          ? 'border-amber-600 bg-amber-50'
+                          : 'border-stone-300 hover:border-stone-400 bg-white'
+                      }`}
+                    >
+                      <span className="text-3xl">{friend.avatar}</span>
+                      <span className="font-bold text-gray-900">{friend.name}</span>
+                      {inviteForm.selectedFriends.includes(friend.id) && (
+                        <Check className="w-6 h-6 text-amber-800 ml-auto" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Send Button */}
+              <button
+                onClick={sendInvitation}
+                disabled={inviteForm.selectedFriends.length === 0}
+                className="w-full bg-amber-800 text-amber-50 py-4 rounded-lg font-bold hover:bg-amber-900 transition disabled:bg-stone-300 disabled:text-stone-500 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg text-lg"
+              >
+                <Send className="w-5 h-5" />
+                Send Invitation ({inviteForm.selectedFriends.length} {inviteForm.selectedFriends.length === 1 ? 'friend' : 'friends'})
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default App;
